@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryptoMood — Daily Market Sentiment</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --fear: #ff4d4d;
+    --greed: #00e676;
+    --neutral: #ffd740;
+    --accent: #7c3aed;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  header {
+    text-align: center;
+    padding: 24px 0 16px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* MAIN GAUGE */
+  .gauge-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 24px;
+    text-align: center;
+    margin: 20px 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .gauge-card::before {
+    content: '';
+    position: absolute;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .gauge-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .gauge-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 80px;
+    font-weight: 700;
+    line-height: 1;
+    transition: color 0.5s ease;
+  }
+
+  .gauge-sentiment {
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 8px;
+    transition: color 0.5s ease;
+  }
+
+  /* GAUGE BAR */
+  .gauge-bar-wrap {
+    margin: 20px 0 8px;
+    background: var(--border);
+    border-radius: 8px;
+    height: 10px;
+    overflow: hidden;
+  }
+
+  .gauge-bar-fill {
+    height: 100%;
+    border-radius: 8px;
+    transition: width 1s ease, background 0.5s ease;
+  }
+
+  .gauge-range {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* STATS GRID */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 16px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stat-change {
+    font-size: 12px;
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  .up { color: var(--greed); }
+  .down { color: var(--fear); }
+  .neutral-color { color: var(--neutral); }
+
+  /* MARKET SIGNALS */
+  .signals-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .signals-title {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 16px;
+  }
+
+  .signal-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .signal-row:last-child { border-bottom: none; }
+
+  .signal-name {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .signal-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .badge-buy { background: rgba(0,230,118,0.15); color: var(--greed); }
+  .badge-sell { background: rgba(255,77,77,0.15); color: var(--fear); }
+  .badge-neutral { background: rgba(255,215,64,0.15); color: var(--neutral); }
+
+  /* AFFILIATE CTA */
+  .cta-card {
+    background: linear-gradient(135deg, #1a0a2e 0%, #13131a 100%);
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .cta-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .cta-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .cta-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .cta-btn {
+    display: block;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: opacity 0.2s;
+  }
+
+  .cta-btn:hover { opacity: 0.85; }
+
+  /* LAST UPDATED */
+  .updated {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    padding: 8px 0 24px;
+  }
+
+  .loading {
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+  }
+
+  /* PULSE ANIMATION */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .pulsing { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">cryptomood.io</div>
+  <h1>CryptoMood</h1>
+  <p class="subtitle">Real-time market sentiment — updated daily</p>
+</header>
+
+<!-- FEAR & GREED GAUGE -->
+<div class="gauge-card">
+  <div class="gauge-label">Fear & Greed Index</div>
+  <div class="gauge-number pulsing" id="fgNumber">--</div>
+  <div class="gauge-sentiment" id="fgSentiment">Loading...</div>
+  <div class="gauge-bar-wrap" style="margin-top:20px;">
+    <div class="gauge-bar-fill" id="fgBar" style="width:0%;background:#888;"></div>
+  </div>
+  <div class="gauge-range">
+    <span>Extreme Fear</span>
+    <span>Extreme Greed</span>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">BTC Price</div>
+    <div class="stat-value" id="btcPrice">--</div>
+    <div class="stat-change" id="btcChange">Loading...</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Yesterday</div>
+    <div class="stat-value" id="fgYesterday">--</div>
+    <div class="stat-change" id="fgYesterdayLabel">Fear & Greed</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Last Week</div>
+    <div class="stat-value" id="fgWeek">--</div>
+    <div class="stat-change neutral-color">7 days ago</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Last Month</div>
+    <div class="stat-value" id="fgMonth">--</div>
+    <div class="stat-change neutral-color">30 days ago</div>
+  </div>
+</div>
+
+<!-- MARKET SIGNALS -->
+<div class="signals-card">
+  <div class="signals-title">Market Signals</div>
+  <div class="signal-row">
+    <span class="signal-name">Short-term trend</span>
+    <span class="signal-badge" id="sig1">Loading</span>
+  </div>
+  <div class="signal-row">
+    <span class="signal-name">Momentum</span>
+    <span class="signal-badge" id="sig2">Loading</span>
+  </div>
+  <div class="signal-row">
+    <span class="signal-name">Sentiment</span>
+    <span class="signal-badge" id="sig3">Loading</span>
+  </div>
+  <div class="signal-row">
+    <span class="signal-name">Risk level</span>
+    <span class="signal-badge" id="sig4">Loading</span>
+  </div>
+</div>
+
+<!-- AFFILIATE CTA -->
+<div class="cta-card">
+  <div class="cta-label">Trade Smarter</div>
+  <div class="cta-title">Act on this data — trade on BingX</div>
+  <div class="cta-sub">Up to 125x leverage · $5,000 welcome bonus</div>
+  <a href="https://bingx.com/invite/REPLACE_WITH_YOUR_CODE" class="cta-btn" target="_blank">
+    Start Trading on BingX →
+  </a>
+</div>
+
+<div class="updated" id="lastUpdated">Fetching data...</div>
+
+<script>
+  function getSentimentColor(value) {
+    if (value <= 25) return '#ff4d4d';
+    if (value <= 45) return '#ff8c42';
+    if (value <= 55) return '#ffd740';
+    if (value <= 75) return '#69f0ae';
+    return '#00e676';
+  }
+
+  function getSentimentLabel(value) {
+    if (value <= 25) return 'Extreme Fear';
+    if (value <= 45) return 'Fear';
+    if (value <= 55) return 'Neutral';
+    if (value <= 75) return 'Greed';
+    return 'Extreme Greed';
+  }
+
+  function getSignals(value) {
+    if (value <= 25) return [
+      ['badge-sell','BEARISH'],['badge-sell','WEAK'],
+      ['badge-sell','FEAR'],['badge-buy','HIGH RISK → BUY?']
+    ];
+    if (value <= 45) return [
+      ['badge-neutral','CAUTIOUS'],['badge-neutral','SLOW'],
+      ['badge-sell','FEAR'],['badge-neutral','MODERATE']
+    ];
+    if (value <= 55) return [
+      ['badge-neutral','SIDEWAYS'],['badge-neutral','STEADY'],
+      ['badge-neutral','NEUTRAL'],['badge-neutral','BALANCED']
+    ];
+    if (value <= 75) return [
+      ['badge-buy','BULLISH'],['badge-buy','STRONG'],
+      ['badge-buy','GREED'],['badge-neutral','MODERATE']
+    ];
+    return [
+      ['badge-buy','VERY BULLISH'],['badge-buy','STRONG'],
+      ['badge-sell','EXTREME GREED'],['badge-sell','HIGH → CAUTION']
+    ];
+  }
+
+  async function fetchFearGreed() {
+    try {
+      const res = await fetch('https://api.alternative.me/fng/?limit=30');
+      const data = await res.json();
+      const today = data.data[0];
+      const yesterday = data.data[1];
+      const week = data.data[7];
+      const month = data.data[29];
+
+      const val = parseInt(today.value);
+      const color = getSentimentColor(val);
+
+      const numEl = document.getElementById('fgNumber');
+      numEl.textContent = val;
+      numEl.style.color = color;
+      numEl.classList.remove('pulsing');
+
+      const sentEl = document.getElementById('fgSentiment');
+      sentEl.textContent = getSentimentLabel(val);
+      sentEl.style.color = color;
+
+      document.getElementById('fgBar').style.width = val + '%';
+      document.getElementById('fgBar').style.background = color;
+
+      document.getElementById('fgYesterday').textContent = yesterday.value;
+      document.getElementById('fgYesterdayLabel').textContent = getSentimentLabel(parseInt(yesterday.value));
+
+      document.getElementById('fgWeek').textContent = week.value;
+      document.getElementById('fgMonth').textContent = month.value;
+
+      const signals = getSignals(val);
+      ['sig1','sig2','sig3','sig4'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.className = 'signal-badge ' + signals[i][0];
+        el.textContent = signals[i][1];
+      });
+
+    } catch(e) {
+      document.getElementById('fgNumber').textContent = 'ERR';
+    }
+  }
+
+  async function fetchBTC() {
+    try {
+      const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true');
+      const data = await res.json();
+      const price = data.bitcoin.usd;
+      const change = data.bitcoin.usd_24h_change;
+
+      document.getElementById('btcPrice').textContent = '$' + price.toLocaleString('en-US', {maximumFractionDigits: 0});
+
+      const changeEl = document.getElementById('btcChange');
+      changeEl.textContent = (change >= 0 ? '▲ +' : '▼ ') + change.toFixed(2) + '% (24h)';
+      changeEl.className = 'stat-change ' + (change >= 0 ? 'up' : 'down');
+    } catch(e) {
+      document.getElementById('btcPrice').textContent = 'N/A';
+    }
+  }
+
+  async function init() {
+    await Promise.all([fetchFearGreed(), fetchBTC()]);
+    const now = new Date();
+    document.getElementById('lastUpdated').textContent =
+      'Last updated: ' + now.toLocaleTimeString() + ' · Auto-refreshes every 5 min';
+  }
+
+  init();
+  setInterval(init, 300000);
+</script>
+</body>
+  </html>
